@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Zayd Automotive Hub</title>
+    
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/741/741407.png">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#000000">
+
+    <style>
+        :root { --primary: #1db954; --dark: #000000; --card: #121212; --surface: #1e1e1e; --text: #eee; --blue: #007bff; --danger: #ff4d4d; }
+        body { background: var(--dark); color: var(--text); font-family: -apple-system, sans-serif; margin: 0; padding: 0; padding-bottom: 90px; line-height: 1.4; }
+        
+        header { padding: 15px; text-align: center; background: #050505; border-bottom: 1px solid #111; position: sticky; top: 0; z-index: 999; }
+        .instagram { display: flex; justify-content: center; align-items: center; gap: 8px; font-weight: bold; font-size: 14px; color: #bbb; margin-bottom: 8px; }
+        .instagram img { width: 18px; height: 18px; }
+        select#language { padding: 6px 12px; border-radius: 8px; background: #111; color: white; border: 1px solid #333; outline: none; font-size: 13px; }
+
+        .container { padding: 15px; width: 100%; max-width: 440px; margin: 0 auto; box-sizing: border-box; display: none; }
+        .container.active { display: block; animation: viewSlide 0.25s ease-out; }
+        @keyframes viewSlide { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .card { background: var(--card); border: 1px solid #1a1a1a; padding: 20px; border-radius: 16px; margin-bottom: 15px; box-shadow: 0 4px 25px rgba(0,0,0,0.8); }
+
+        .vin-map { display: flex; justify-content: center; background: #050505; padding: 12px 5px; border-radius: 10px; font-family: monospace; gap: 4px; border: 1px solid #222; margin-bottom: 15px; overflow-x: auto; }
+        .vin-seg { display: flex; flex-direction: column; align-items: center; min-width: 32px; }
+        .vin-seg span { font-size: 13px; font-weight: bold; color: #fff; }
+        .vin-seg small { font-size: 7px; color: #666; margin-top: 4px; text-transform: uppercase; }
+        .year-highlight span { background: rgba(29, 185, 84, 0.15); padding: 0 4px; border-radius: 4px; color: var(--primary); }
+
+        .info-list { text-align: left; font-size: 12px; color: #aaa; padding-left: 10px; margin: 0; list-style: none; }
+        .info-list li { margin-bottom: 6px; position: relative; padding-left: 15px; }
+        .info-list li::before { content: "•"; color: var(--primary); position: absolute; left: 0; font-weight: bold; }
+
+        .input-wrapper { position: relative; width: 100%; }
+        input.text-field, select.text-field, textarea.text-field { width: 100%; padding: 14px; border-radius: 10px; border: 1px solid #222; background: #050505; color: var(--primary); font-family: monospace; font-size: 16px; box-sizing: border-box; outline: none; text-align: center; margin-bottom: 10px; }
+        input.text-field:focus { border-color: var(--primary); }
+        .char-counter { position: absolute; right: 12px; top: 16px; font-size: 11px; color: #555; }
+
+        button.action-btn { width: 100%; padding: 14px; border-radius: 10px; border: none; font-weight: bold; cursor: pointer; font-size: 15px; transition: 0.2s; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 5px; }
+        button.action-btn:active { transform: scale(0.98); }
+
+        .card-result { background: #0c0c0c; padding: 15px; border-radius: 12px; text-align: left; border-left: 4px solid var(--primary); margin-top: 15px; }
+        .brand-header { display: flex; align-items: center; gap: 15px; }
+        .brand-logo { width: 44px; height: 44px; background: white; border-radius: 8px; padding: 2px; object-fit: contain; }
+        .history-item { background: #0a0a0a; padding: 12px; margin: 8px 0; border-radius: 10px; cursor: pointer; display: flex; justify-content: space-between; font-family: monospace; font-size: 13px; border: 1px solid #1a1a1a; }
+
+        .market-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 15px; }
+        .market-item { background: var(--card); border-radius: 12px; border: 1px solid #1a1a1a; overflow: hidden; text-align: left; font-size: 12px; }
+        .market-img { width: 100%; height: 110px; background: #111; object-fit: cover; }
+        .market-details { padding: 10px; }
+        .price-tag { color: var(--primary); font-weight: bold; font-size: 14px; margin-top: 4px; }
+
+        .log-item { background: var(--card); border: 1px solid #222; border-radius: 14px; padding: 15px; margin-bottom: 12px; text-align: left; }
+        .log-preview { width: 100%; height: 180px; background: #050505; object-fit: cover; border-radius: 8px; margin-bottom: 10px; display: block; }
+        .math-badge { background: #111; padding: 8px 12px; border-radius: 8px; margin: 8px 0; font-size: 13px; font-family: monospace; display: flex; justify-content: space-between; }
+
+        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #050505; border-top: 1px solid #111; display: flex; justify-content: space-around; padding: 12px 0; z-index: 1000; }
+        .nav-tab { color: #555; font-size: 11px; display: flex; flex-direction: column; align-items: center; cursor: pointer; text-decoration: none; font-weight: 500; }
+        .nav-tab.active { color: var(--primary); }
+        .nav-tab span { font-size: 20px; margin-bottom: 3px; }
+
+        .app-modal { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.9); z-index: 2000; display: none; }
+        .modal-content { position: absolute; bottom: 0; left: 0; right: 0; top: 40px; background: #0a0a0a; border-radius: 20px 20px 0 0; display: flex; flex-direction: column; }
+        .modal-bar { padding: 12px 20px; background: #111; border-radius: 20px 20px 0 0; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #222; }
+        
+        .rtl { direction: rtl; }
+        .rtl .info-list, .rtl .card-result, .rtl .market-item, .rtl .log-item { text-align: right; }
+        .rtl .card-result { border-left: none; border-right: 4px solid var(--primary); }
+    </style>
+</head>
+<body id="coreBody">
+
+<header>
+    <div class="instagram">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/a/a5/Instagram_icon.png" alt="Insta">
+        <span>@zayd90000</span>
+    </div>
+    <select id="language" onchange="switchLanguage()">
+        <option value="en">English</option>
+        <option value="ku">کوردی</option>
+        <option value="ar">العربية</option>
+    </select>
+</header>
+
+<div id="view-decoder" class="container active">
+    <div class="card">
+      <h2 id="lblGuideTitle" style="margin:0 0 15px 0; font-size:16px; text-align:center;">Complete VIN Guide</h2>
+      <div class="vin-map">
+        <div class="vin-seg"><span>1HG</span><small>WMI</small></div>
+        <div class="vin-seg"><span>CP264</span><small>Specs</small></div>
+        <div class="vin-seg"><span>8</span><small>Check</small></div>
+        <div class="vin-seg year-highlight"><span>R</span><small>Year</small></div>
+        <div class="vin-seg"><span>A</span><small>Plant</small></div>
+        <div class="vin-seg"><span>123456</span><small>Serial</small></div>
+      </div>
+      <ul class="info-list">
+          <li id="lblLi1"><b>1-3:</b> Country & Manufacturer</li>
+          <li id="lblLi2"><b>4-8:</b> Engine, Type, & Model</li>
+          <li id="lblLi3"><b>9:</b> Security Check Digit</li>
+          <li id="lblLi4"><b>10:</b> Model Year (R = 2024)</li>
+          <li id="lblLi5"><b>11:</b> Assembly Plant Location</li>
+          <li id="li6"><b>12-17:</b> Unique Serial No.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h1 id="lblDecTitle" style="margin:0 0 15px 0; font-size:22px; text-align:center;">VIN Decoder 🚗</h1>
+      <div class="input-wrapper">
+        <input id="vinInput" class="text-field" maxlength="17" placeholder="Enter 17-digit VIN" oninput="processVinField(this)">
+        <div id="charCount" class="char-counter">0/17</div>
+      </div>
+      <button class="action-btn" onclick="executeVinDecoding()" id="lblBtnDecode">Decode & Search</button>
+      <div id="vinResultSlot"></div>
+    </div>
+
+    <div class="card">
+      <h3 id="lblHistTitle" style="margin:0 0 10px 0; font-size:15px; text-align:center;">Recent Searches</h3>
+      <div id="historyRenderBlock"></div>
+      <button style="background:transparent; color:#555; font-size:11px; border:1px solid #222; margin-top:10px; width:auto; padding:6px 14px; border-radius:20px; margin-left:auto; margin-right:auto; display:block;" onclick="wipeHistoryData()">Clear History</button>
+    </div>
+</div>
+<div id="view-market" class="container">
+    <div class="card" style="padding:15px;">
+        <h2 id="lblMarketTitle" style="margin:0 0 5px 0; font-size:18px; text-align:center;">Daily Market Cars</h2>
+        <p id="lblMarketSub" style="font-size:12px; color:#666; margin:0 0 15px 0; text-align:center;">Recent local entries & pricing baselines</p>
+        <div class="market-grid" id="marketGridSlot"></div>
+    </div>
+</div>
+
+<div id="view-showroom" class="container">
+    <div class="card">
+        <h2 id="lblShowroomTitle" style="margin:0 0 15px 0; font-size:18px; text-align:center;">Showroom Log Tracker</h2>
+        
+        <div style="background:#050505; padding:12px; border-radius:10px; border:1px solid #222; margin-bottom:15px; text-align:center;">
+            <label for="cameraUploadBtn" style="cursor:pointer; color:var(--primary); font-weight:bold; font-size:14px; display:block; padding:10px;">
+                📸 <span id="lblCapturePic">Capture/Upload Vehicle Photo</span>
+            </label>
+            <input type="file" id="cameraUploadBtn" accept="image/*" style="display:none;" onchange="processImageBuffer(this)">
+            <div id="imageStatusConfirmation" style="font-size:11px; color:#555; margin-top:4px;">No image cached</div>
+        </div>
+
+        <input type="text" id="logModel" class="text-field" style="text-align:left;" placeholder="Vehicle Model & Trim (e.g. Camry SE)">
+        <input type="text" id="logCrash" class="text-field" style="text-align:left;" placeholder="Crash Test / Damage Details">
+        <input type="number" id="logBuyPrice" class="text-field" style="text-align:left;" placeholder="Buy Price ($ USD)">
+        <input type="number" id="logExpenses" class="text-field" style="text-align:left;" placeholder="Local Repairs & Expenses ($ USD)">
+        <input type="number" id="logSellPrice" class="text-field" style="text-align:left;" placeholder="Target Sell Price ($ USD)">
+        <input type="text" id="logContact" class="text-field" style="text-align:left;" placeholder="Phone Number / Showroom Location">
+        
+        <button class="action-btn" onclick="commitShowroomEntry()" id="lblBtnSaveCar">Pin To Showroom Logs</button>
+    </div>
+
+    <div id="personalLogsListSlot"></div>
+</div>
+
+<div class="app-modal" id="modalPortalFrame">
+    <div class="modal-content">
+        <div class="modal-bar">
+            <span style="font-weight:bold; font-size:14px; color:#fff;" id="modalSheetHeader">Internal Viewer</span>
+            <button style="background:#222; color:#fff; border:none; padding:6px 12px; border-radius:6px; font-size:12px; font-weight:bold;" onclick="dismissPortalModal()">Close</button>
+        </div>
+        <div id="modalFallbackCard" style="display:none; padding:30px; text-align:center; color:#aaa; font-size:14px; flex:1; justify-content:center; flex-direction:column; align-items:center;">
+            <p id="lblModalBlockNotice">Security policies restrict direct internal display of certain state portals.</p>
+            <button class="action-btn" style="background:#e67e22; width:auto; padding:12px 24px;" id="modalFallbackRedirectBtn" onclick="">Launch In External Browser</button>
+        </div>
+        <iframe id="modalBrowserIframe" style="width:100%; flex:1; border:none; background:#fff; display:none;"></iframe>
+    </div>
+</div>
+
+<nav class="bottom-nav">
+    <div class="nav-tab active" onclick="navigateActiveTab('decoder', this)"><span>🔍</span><small id="tabNavDec">Decoder</small></div>
+    <div class="nav-tab" onclick="navigateActiveTab('market', this)"><span>📋</span><small id="tabNavMkt">Daily Cars</small></div>
+    <div class="nav-tab" onclick="navigateActiveTab('showroom', this)"><span>🚗</span><small id="tabNavSrm">Showroom Log</small></div>
+    <div class="nav-tab" onclick="triggerFinesPortalAction(this)"><span>⚖️</span><small id="tabNavFns">Erbil Fines</small></div>
+</nav>
+
+<script>
+    let activeLanguage = "en";
+    let searchHistoryArray = JSON.parse(localStorage.getItem("zayd_history_stack")) || [];
+    let customShowroomItemsArray = JSON.parse(localStorage.getItem("zayd_showroom_stack")) || [];
+    let base64ImageStorageString = "";
+
+    const referenceYearMap = {'A':2010,'B':2011,'C':2012,'D':2013,'E':2014,'F':2015,'G':2016,'H':2017,'J':2018,'K':2019,'L':2020,'M':2021,'N':2022,'P':2023,'R':2024,'S':2025,'T':2026};
+    const geographicalFlagMap = {'1':'🇺🇸','4':'🇺🇸','5':'🇺🇸','2':'🇨🇦','3':'🇲🇽','J':'🇯🇵','K':'🇰🇷','W':'🇩🇪','S':'🇬🇧','V':'🇫🇷','Z':'🇮🇹','L':'🇨🇳'};
+    const corporateManufacturerMap = {
+        "JHM":"Honda","1HG":"Honda","5J6":"Honda","JT2":"Toyota","JTN":"Toyota","JTD":"Toyota","JTM":"Toyota",
+        "WBA":"BMW","WBS":"BMW","WDC":"Mercedes-Benz","W1N":"Mercedes-Benz","WAU":"Audi","WVW":"Volkswagen",
+        "JN1":"Nissan","KMH":"Hyundai","KNA":"Kia","1FA":"Ford","1GC":"Chevrolet","1J4":"Jeep","SAL":"Land Rover",
+        "LNX":"Lexus","JTJ":"Lexus","5GA":"GMC","1GK":"GMC","WP0":"Porsche","LB2":"MG"
+    };
+
+    const localizationEngine = {
+        en: {
+            guideTitle: "Complete VIN Guide", decTitle: "VIN Decoder 🚗", btnDecode: "Decode & Search", histTitle: "Recent Searches",
+            li1: "<b>1-3:</b> Country & Manufacturer", li2: "<b>4-8:</b> Engine, Type, & Model", li3: "<b>9:</b> Security Check Digit", li4: "<b>10:</b> Model Year (R = 2024)", li5: "<b>11:</b> Assembly Plant Location",
+            marketTitle: "Daily Market Cars", marketSub: "Recent local entries & pricing baselines", showroomTitle: "Showroom Log Tracker",
+            capturePic: "Capture/Upload Vehicle Photo", btnSaveCar: "Pin To Showroom Logs", tabDec: "Decoder", tabMkt: "Daily Cars",
+            tabSrm: "Showroom Log", tabFns: "Erbil Fines", blockNotice: "Security policies restrict direct internal display of certain state portals.",
+            buy: "Buy", expenses: "Expenses", sell: "Sell", net: "Net Profit", crash: "Crash Check", contact: "Contact/Loc"
+        },
+        ar: {
+            guideTitle: "دليل رقم الشاصي الكامل", decTitle: "فحص الشاصي 🚗", btnDecode: "تحليل وبحث", histTitle: "عمليات البحث الأخيرة",
+            li1: "<b>١-٣:</b> بلد المنشأ والشركة المصنعة", li2: "<b>٤-٨:</b> نوع المحرك والطراز", li3: "<b>٩:</b> رمز التحقق الأمني", li4: "<b>١٠:</b> سنة الصنع (R = ٢٠٢٤)", li5: "<b>١١:</b> موقع مصنع التجميع",
+            marketTitle: "سيارات السوق اليومية", marketSub: "الأسعار الحالية والموديلات المتاحة في السوق", showroomTitle: "سجل تتبع المعرض الخاص بك",
+            capturePic: "التقاط أو تحميل صورة السيارة", btnSaveCar: "حفظ في سجل المعرض", tabDec: "الفاحص", tabMkt: "سيارات اليوم",
+            tabSrm: "سجل المعرض", tabFns: "غرامات أربيل", blockNotice: "تمنع سياسات الأمان العرض الداخلي لبعض البوابات الحكومية.",
+            buy: "شراء", expenses: "المصاريف", sell: "بيع المستهدف", net: "صافي الربع", crash: "حالة الحادث", contact: "الاتصال/الموقع"
+        },
+        ku: {
+            guideTitle: "ڕێبەری تەواوی ژمارەی شاسی", decTitle: "پشکنینی ڤین 🚗", btnDecode: "پشکنین و گەڕان", histTitle: "گەڕانەکانی دوایی",
+            li1: "<b>١-٣:</b> وڵات و کۆمپانیای بەرهەمهێنەر", li2: "<b>٤-٨:</b> جۆری بزوێنەر و مۆدێل", li3: "<b>٩:</b> کۆدی دڵنیایی", li4: "<b>١٠:</b> ساڵی بەرهەمهێنان (R = ٢٠٢٤)", li5: "<b>١١:</b> کۆدی کارگەی بەستنەوە",
+            marketTitle: "ئۆتۆمبێلەکانی بازاڕ", marketSub: "تازەترین نرخ و مۆدێلەکان لە پێشانگاکانی هەولێر", showroomTitle: "تۆماری پێشانگای تایبەتی زەید",
+            capturePic: "وێنەگرتن یان بارکردنی وێنەی ئۆتۆمبێل", btnSaveCar: "تۆمارکردن لە پێشانگا", tabDec: "پشکنەر", tabMkt: "ئۆتۆمبێلەکان",
+            tabSrm: "تۆماری من", tabFns: "سزاکانی هەولێر", blockNotice: "یاساکانی پاراستن ڕێگری دەکەن لە پیشاندانی ڕاستەوخۆی ئەم پۆرتالە لە ناو ئەپەکەدا.",
+            buy: "کڕین", expenses: "خەرجییەکان", sell: "فرۆشتنی دیاریکراو", net: "قازانجی خاوێن", crash: "زانیاری پێکدادان", contact: "پەیوەندی/شوێن"
+        }
+    };
+
+    const preloadedMockMarketData = [
+        { model: "Toyota Land Cruiser VXR", price: "$64,500", loc: "Erbil Maarad", img: "https://images.unsplash.com/photo-1594568280292-038479dbded4?auto=format&fit=crop&w=300&q=80" },
+        { model: "Nissan Sunny TL", price: "$12,400", loc: "Erbil Maarad", img: "https://images.unsplash.com/photo-1617814076367-b759c7d7e738?auto=format&fit=crop&w=300&q=80" },
+        { model: "Lexus LX570 Kuro", price: "$89,000", loc: "Erbil Maarad", img: "https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=300&q=80" },
+        { model: "Hyundai Elantra Limited", price: "$16,800", loc: "Erbil Maarad", img: "https://images.unsplash.com/photo-1605559424843-9e4c228bf1c2?auto=format&fit=crop&w=300&q=80" }
+    ];
+
+    function navigateActiveTab(targetViewId, element) {
+        document.querySelectorAll('.container').forEach(cnt => cnt.classList.remove('active'));
+        document.querySelectorAll('.nav-tab').forEach(tb => tb.classList.remove('active'));
+        
+        document.getElementById('view-' + targetViewId).classList.add('active');
+        element.classList.add('active');
+    }
+
+    function triggerFinesPortalAction(element) {
+        const modal = document.getElementById("modalPortalFrame");
+        const header = document.getElementById("modalSheetHeader");
+        const fallback = document.getElementById("modalFallbackCard");
+        const iframe = document.getElementById("modalBrowserIframe");
+        const redirectBtn = document.getElementById("modalFallbackRedirectBtn");
+
+        header.innerText = activeLanguage === "en" ? "Erbil Traffic Fines Portal" : (activeLanguage === "ar" ? "بوابة غرامات أربيل" : "پۆرتالی سزاکانی هەولێر");
+        
+        iframe.style.display = "none";
+        fallback.style.display = "flex";
+        redirectBtn.setAttribute("onclick", "window.open('https://htp.moi.gov.krd/fines_form.php', '_blank'); dismissPortalModal();");
+
+        modal.style.display = "block";
+    }
+
+    function dismissPortalModal() {
+        document.getElementById("modalPortalFrame").style.display = "none";
+    }
+
+    function processVinField(input) {
+        let val = input.value.toUpperCase().replace(/[IOQ]/g, '');
+        input.value = val;
+        document.getElementById("charCount").innerText = `${val.length}/17`;
+    }
+
+    function executeVinDecoding(passedVinValue = null) {
+        const vin = (passedVinValue || document.getElementById("vinInput").value).toUpperCase().trim();
+        if (vin.length !== 17) return;
+
+        const flag = geographicalFlagMap[vin[0]] || '🏳️';
+        const brand = corporateManufacturerMap[vin.substring(0,3)] || "Vehicle Info";
+        const year = referenceYearMap[vin[9]] || "Unknown";
+        
+        document.getElementById("vinResultSlot").innerHTML = `
+            <div class="card-result">
+                <div class="brand-header">
+                    <div style="font-size: 24px; padding-right: 5px;">${flag}</div>
+                    <div>
+                        <div style="font-size: 18px; font-weight:bold; color:#fff;">${brand}</div>
+                        <div style="color: #888; font-size: 13px;">Year Code: ${vin[9]} (${year})</div>
+                    </div>
+                </div>
+                <button class="action-btn" style="background:#007bff; margin-top:15px;" onclick="executeBidfaxSearchFrame('${vin}')">🖼️ View Auction Photos (Internal)</button>
+            </div>
+        `;
+        if (!passedVinValue) appendToSearchHistoryStack(vin);
+    }
+
+    function executeBidfaxSearchFrame(vin) {
+        const modal = document.getElementById("modalPortalFrame");
+        const header = document.getElementById("modalSheetHeader");
+        const fallback = document.getElementById("modalFallbackCard");
+        const iframe = document.getElementById("modalBrowserIframe");
+        const redirectBtn = document.getElementById("modalFallbackRedirectBtn");
+
+        header.innerText = `Bidfax Search: ${vin}`;
+        
+        iframe.style.display = "none";
+        fallback.style.display = "flex";
+        redirectBtn.setAttribute("onclick", "window.open('https://google.com/search?q=site:bidfax.info+${vin}', '_blank'); dismissPortalModal();");
+
+        modal.style.display = "block";
+    }
+
+    function processImageBuffer(input) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                base64ImageStorageString = e.target.result;
+                document.getElementById("imageStatusConfirmation").innerText = "Image cached successfully ✅";
+                document.getElementById("imageStatusConfirmation").style.color = "var(--primary)";
+            };
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+
+    function commitShowroomEntry() {
+        const model = document.getElementById("logModel").value.trim();
+        const crash = document.getElementById("logCrash").value.trim();
+        const buyPrice = parseFloat(document.getElementById("logBuyPrice").value) || 0;
+        const expenses = parseFloat(document.getElementById("logExpenses").value) || 0;
+        const sellPrice = parseFloat(document.getElementById("logSellPrice").value) || 0;
+        const contact = document.getElementById("logContact").value.trim();
+
+        if (!model || !buyPrice || !sellPrice) return;
+
+        const entryObject = {
+            id: Date.now(),
+            model: model,
+            crash: crash || "No specific details noted",
+            buy: buyPrice,
+            expenses: expenses,
+            sell: sellPrice,
+            net: sellPrice - (buyPrice + expenses),
+            contact: contact || "Erbil",
+            img: base64ImageStorageString || "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=400&q=80"
+        };
+
+        customShowroomItemsArray.unshift(entryObject);
+        localStorage.setItem("zayd_showroom_stack", JSON.stringify(customShowroomItemsArray));
+        
+        document.getElementById("logModel").value = "";
+        document.getElementById("logCrash").value = "";
+        document.getElementById("logBuyPrice").value = "";
+        document.getElementById("logExpenses").value = "";
+        document.getElementById("logSellPrice").value = "";
+        document.getElementById("logContact").value = "";
+        base64ImageStorageString = "";
+        document.getElementById("imageStatusConfirmation").innerText = "No image cached";
+        document.getElementById("imageStatusConfirmation").style.color = "#555";
+
+        renderShowroomLogsUI();
+    }
+
+    function executeWhatsAppShare(id) {
+        const item = customShowroomItemsArray.find(x => x.id === id);
+        if (!item) return;
+
+        const tx = localizationEngine[activeLanguage];
+        const messageText = `🚗 *ZAYD HUB VEHICLE PROFILE*\n\n` +
+                            `• *Model:* ${item.model}\n` +
+                            `• *${tx.crash}:* ${item.crash}\n` +
+                            `• *${tx.buy}:* $${item.buy.toLocaleString()}\n` +
+                            `• *${tx.expenses}:* $${item.expenses.toLocaleString()}\n` +
+                            `• *${tx.sell}:* $${item.sell.toLocaleString()}\n` +
+                            `• *${tx.net}:* $${item.net.toLocaleString()}\n` +
+                            `• *${tx.contact}:* ${item.contact}`;
+
+        window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(messageText)}`, '_blank');
+    }
+
+    function deleteShowroomEntry(id) {
+        customShowroomItemsArray = customShowroomItemsArray.filter(x => x.id !== id);
+        localStorage.setItem("zayd_showroom_stack", JSON.stringify(customShowroomItemsArray));
+        renderShowroomLogsUI();
+    }
+
+    function renderShowroomLogsUI() {
+        const slot = document.getElementById("personalLogsListSlot");
+        const tx = localizationEngine[activeLanguage];
+
+        if (customShowroomItemsArray.length === 0) {
+            slot.innerHTML = `<p style='text-align:center; color:#444; font-size:13px; margin-top:20px;'>No tracked local profiles found.</p>`;
+            return;
+        }
+
+        slot.innerHTML = customShowroomItemsArray.map(item => `
+            <div class="log-item">
+                <img src="${item.img}" class="log-preview" onerror="this.src='https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=400&q=80'">
+                <div style="font-size:16px; font-weight:bold; color:#fff; margin-bottom:5px;">${item.model}</div>
+                <div style="font-size:12px; color:#aaa; margin-bottom:10px;">⚠️ <b>${tx.crash}:</b> ${item.crash}</div>
+                
+                <div class="math-badge"><span>💰 ${tx.buy}:</span> <span>$${item.buy.toLocaleString()}</span></div>
+                <div class="math-badge"><span>🛠️ ${tx.expenses}:</span> <span>$${item.expenses.toLocaleString()}</span></div>
+                <div class="math-badge" style="border-bottom: 1px dashed #333;"><span>📈 ${tx.sell}:</span> <span>$${item.sell.toLocaleString()}</span></div>
+                <div class="math-badge" style="background:rgba(29,185,84,0.1); color:var(--primary); font-weight:bold;">
+                    <span>📊 ${tx.net}:</span> <span>$${item.net.toLocaleString()}</span>
+                </div>
+                
+                <div style="font-size:12px; color:#777; margin:10px 0;">📍 <b>${tx.contact}:</b> ${item.contact}</div>
+                
+                <div style="display:flex; gap:10px; margin-top:12px;">
+                    <button class="action-btn" style="background:#25d366; margin:0; flex:1;" onclick="executeWhatsAppShare(${item.id})">🟢 WhatsApp Share</button>
+                    <button class="action-btn" style="background:var(--danger); margin:0; width:45px; padding:0;" onclick="deleteShowroomEntry(${item.id})">🗑️</button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function appendToSearchHistoryStack(vin) {
+        if (!searchHistoryArray.includes(vin)) {
+            searchHistoryArray.unshift(vin);
+            if (searchHistoryArray.length > 5) searchHistoryArray.pop();
+            localStorage.setItem("zayd_history_stack", JSON.stringify(searchHistoryArray));
+            renderHistoryUI();
+        }
+    }
+
+    function wipeHistoryData() {
+        searchHistoryArray = [];
+        localStorage.removeItem("zayd_history_stack");
+        renderHistoryUI();
+    }
+
+    function renderHistoryUI() {
+        const slot = document.getElementById("historyRenderBlock");
+        slot.innerHTML = searchHistoryArray.length === 0 ? `<p style="color:#444; font-size:12px; text-align:center;">No recent searches checked.</p>` :
+            searchHistoryArray.map(v => `<div class="history-item" onclick="executeVinDecoding('${v}')"><span>${v}</span><span>🔍</span></div>`).join('');
+    }
+
+    function populateMarketGrid() {
+        const slot = document.getElementById("marketGridSlot");
+        slot.innerHTML = preloadedMockMarketData.map(c => `
+            <div class="market-item">
+                <img src="${c.img}" class="market-img">
+                <div class="market-details">
+                    <div style="font-weight:bold; color:#fff; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${c.model}</div>
+                    <div style="color:#666; font-size:11px;">📍 ${c.loc}</div>
+                    <div class="price-tag">${c.price}</div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function switchLanguage() {
+        activeLanguage = document.getElementById("language").value;
+        const pack = localizationEngine[activeLanguage];
+        
+        document.getElementById("lblGuideTitle").innerText = pack.guideTitle;
+        document.getElementById("lblLi1").innerHTML = pack.li1;
+        document.getElementById("lblLi2").innerHTML = pack.li2;
+        document.getElementById("lblLi3").innerHTML = pack.li3;
+        document.getElementById("lblLi4").innerHTML = pack.li4;
+        document.getElementById("lblLi5").innerHTML = pack.li5;
+        document.getElementById("lblDecTitle").innerText = pack.decTitle;
+        document.getElementById("lblBtnDecode").innerText = pack.btnDecode;
+        document.getElementById("lblHistTitle").innerText = pack.histTitle;
+        document.getElementById("lblMarketTitle").innerText = pack.marketTitle;
+        document.getElementById("lblMarketSub").innerText = pack.marketSub;
+        document.getElementById("lblShowroomTitle").innerText = pack.showroomTitle;
+        document.getElementById("lblCapturePic").innerText = pack.capturePic;
+        document.getElementById("lblBtnSaveCar").innerText = pack.btnSaveCar;
+        
+        document.getElementById("tabNavDec").innerText = pack.tabDec;
+        document.getElementById("tabNavMkt").innerText = pack.tabMkt;
+        document.getElementById("tabNavSrm").innerText = pack.tabSrm;
+        document.getElementById("tabNavFns").innerText = pack.tabFns;
+        document.getElementById("lblModalBlockNotice").innerText = pack.blockNotice;
+
+        document.getElementById("coreBody").className = (activeLanguage === 'en') ? '' : 'rtl';
+        
+        renderHistoryUI();
+        renderShowroomLogsUI();
+    }
+
+    window.onload = function() {
+        switchLanguage();
+        populateMarketGrid();
+    };
+</script>
+</body>
+</html>
